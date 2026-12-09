@@ -254,7 +254,7 @@ typedef struct {
 enum {
     VO_INTRO = 0, VO_LAUGH, VO_START1, VO_START2, VO_SPLAT1, VO_SPLAT2,
     VO_SLAM1, VO_SLAM2, VO_SUPLEX1, VO_BUNG1, VO_BUNG2, VO_TRICK1,
-    VO_TAUNT1, VO_WIN1, VO_WIN2, VO_VIP1, VO_BOING1, VO_BOING2, VO_COUNT
+    VO_TAUNT1, VO_WIN1, VO_WIN2, VO_VIP1, VO_BOING1, VO_BOING2, VO_CHOOSE_BITCH, VO_COUNT
 };
 
 static volatile bool g_quit = false;
@@ -411,6 +411,8 @@ static float g_rumble_t[2] = {0, 0};
 static float g_nav_rep[2] = {0, 0};
 
 static ScreenState g_screen = SCR_INTRO;
+static float g_cb_splash_t = 0.0f;
+static float g_cb_splash_dur = 3.2f;
 static GameMode g_mode = MODE_FACE;
 static bool g_two_player = false;
 static int g_mode_cursor = 0;
@@ -951,7 +953,7 @@ static void load_all_assets(void) {
     static const char *vo_names[VO_COUNT] = {
         "intro", "laugh", "start1", "start2", "splat1", "splat2",
         "slam1", "slam2", "suplex1", "bunghole1", "bunghole2", "trick1",
-        "taunt1", "win1", "win2", "vip1", "boing_bv1", "boing_bv2"
+        "taunt1", "win1", "win2", "vip1", "boing_bv1", "boing_bv2", "choose_bitch"
     };
     for (int i = 0; i < VO_COUNT; i++) {
         g_vo[i] = load_wav_asset(vo_names[i]);
@@ -3779,7 +3781,12 @@ static void update_render_mode(float dt) {
         }
         g_select_side = 0;
         g_screen = SCR_SELECT;
+        g_cb_splash_t = g_cb_splash_dur;
         play_sfx(g_sfx_bell);
+        if (g_voice_on && g_vo[VO_CHOOSE_BITCH]) {
+            Mix_HaltChannel(0);
+            Mix_PlayChannel(0, g_vo[VO_CHOOSE_BITCH], 0);
+        }
         return;
     }
 
@@ -3856,6 +3863,13 @@ static void move_roster_cursor(int *idx, int dx, int dy) {
 
 static void update_render_select(float dt) {
     g_nav_rep[0] -= dt;
+    if (g_cb_splash_t > 0.0f) {
+        g_cb_splash_t -= dt;
+        if (g_cb_splash_t < 0.0f) g_cb_splash_t = 0.0f;
+        if (JUST_PRESSED(0, cross) || JUST_PRESSED(0, start) || JUST_PRESSED(0, circle)) {
+            g_cb_splash_t = 0.0f;
+        }
+    }
     if (JUST_PRESSED(0, select) || JUST_PRESSED(0, square)) {
         g_ctrl_return = SCR_SELECT;
         g_ctrl_cursor = 0;
@@ -4055,6 +4069,39 @@ static void update_render_select(float dt) {
                                        ? "D-PAD: PICK P1   TR: RANDOM   X: LOCK P1 -> PICK CPU   SEL/SQ: CONTROLS   O: BACK"
                                        : "D-PAD: PICK CPU   TR: RANDOM   X: FIGHT!   O: CHANGE P1   SEL/SQ: CONTROLS"))),
                        2, 254, 240, 138);
+
+    /* Broadcast Journalist "CHOOSE YERRRR BITCH!" word-by-word entrance overlay */
+    if (g_cb_splash_t > 0.0f) {
+        float elapsed = g_cb_splash_dur - g_cb_splash_t;
+        float fade = (g_cb_splash_t < 0.55f) ? clampf(g_cb_splash_t / 0.55f, 0.0f, 1.0f) : 1.0f;
+        SDL_SetRenderDrawColor(g_ren, 14, 4, 22, (uint8_t)(220.0f * fade));
+        SDL_Rect ov = { 0, 0, SCREEN_W, SCREEN_H };
+        SDL_RenderFillRect(g_ren, &ov);
+
+        SDL_SetRenderDrawColor(g_ren, 28, 10, 42, (uint8_t)(242.0f * fade));
+        SDL_Rect card = { 130, 175, 1020, 350 };
+        SDL_RenderFillRect(g_ren, &card);
+        draw_rect_outline(g_ren, 130, 175, 1020, 350, 5, 250, 204, 21, (uint8_t)(255.0f * fade));
+
+        /* Live Broadcast Newsroom Pill */
+        SDL_SetRenderDrawColor(g_ren, 185, 28, 28, (uint8_t)(240.0f * fade));
+        SDL_Rect lpill = { 340, 204, 600, 36 };
+        SDL_RenderFillRect(g_ren, &lpill);
+        draw_text_centered(g_ren, 640, 214, "LIVE BROADCAST - TWO BROTHERS ENTERTAINMENT", 2, 255, 255, 255);
+        draw_text_centered(g_ren, 640, 260, "MUDSLAM 3: THE BOING - LEGO EDITION", 2, 186, 230, 253);
+
+        /* Exact Journalist Word Cues: 0.11s CHOOSE | 0.96s YERRRR | 1.71s BITCH! */
+        if (elapsed >= 0.10f) {
+            draw_text_centered(g_ren, 310, 342, "CHOOSE", 6, 255, 255, 255);
+        }
+        if (elapsed >= 0.95f) {
+            draw_text_centered(g_ren, 640, 338, "YERRRR", 7, 250, 204, 21);
+        }
+        if (elapsed >= 1.70f) {
+            draw_text_centered(g_ren, 975, 334, "BITCH!", 7, 251, 113, 133);
+        }
+        draw_text_centered(g_ren, 640, 468, "PRESS X TO SKIP", 2, 200, 210, 225);
+    }
 }
 
 static void update_render_career(void) {

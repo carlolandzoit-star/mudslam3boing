@@ -1757,6 +1757,17 @@ class MudCatchingGame {
     const clearCbSplash = () => {
       for (const tid of this._cbTimers) clearTimeout(tid);
       this._cbTimers = [];
+      if (this._cbVoiceAudio) {
+        try {
+          this._cbVoiceAudio.pause();
+          this._cbVoiceAudio.currentTime = 0;
+        } catch {}
+        this._cbVoiceAudio = null;
+      }
+      sfx.duckMusic(false);
+      ['cb-w1', 'cb-w2', 'cb-w3'].forEach((id) => {
+        document.getElementById(id)?.classList.remove('is-in');
+      });
       if (this.elChooseBitchSplash) {
         this.elChooseBitchSplash.classList.remove('is-popping', 'is-fading');
         this.elChooseBitchSplash.classList.add('hidden');
@@ -1778,28 +1789,56 @@ class MudCatchingGame {
         if (this.elCbModeTag && fighterModePill) {
           this.elCbModeTag.textContent = fighterModePill.textContent;
         }
-        // 1. Pop up "CHOOSE YER BITCH!" right before the selection screen appears
+        // 1. Pop up Broadcast Journalist "CHOOSE YERRRR BITCH!" word-by-word synced with voice!
         this.elChooseBitchSplash.classList.remove('hidden', 'is-fading');
         void this.elChooseBitchSplash.offsetWidth;
         this.elChooseBitchSplash.classList.add('is-popping');
         sfx.playBell(1);
-        sfx.playCrowdRoar(0.85);
 
-        // 2. Launch Fighter Select screen underneath and smoothly fade out the pop-up while selection screen is running!
+        // Play mastered Broadcast Journalist voice (exact word timestamps: 0.11s CHOOSE, 0.96s YERRRR, 1.71s BITCH!)
+        if (!sfx.muted) {
+          try {
+            const voice = new Audio('/audio/choose_yer_bitch.m4a');
+            voice.volume = Math.max(0.85, Math.min(1, sfx.voiceVolume ?? 0.98));
+            this._cbVoiceAudio = voice;
+            sfx.duckMusic(true);
+            voice.onended = () => {
+              sfx.duckMusic(false);
+              if (this._cbVoiceAudio === voice) this._cbVoiceAudio = null;
+            };
+            const vp = voice.play();
+            if (vp && typeof vp.catch === 'function') vp.catch(() => sfx.duckMusic(false));
+          } catch {
+            sfx.duckMusic(false);
+          }
+        }
+
+        const w1 = document.getElementById('cb-w1');
+        const w2 = document.getElementById('cb-w2');
+        const w3 = document.getElementById('cb-w3');
+        const tW1 = setTimeout(() => { w1?.classList.add('is-in'); }, 110);
+        const tW2 = setTimeout(() => { w2?.classList.add('is-in'); }, 950);
+        const tW3 = setTimeout(() => {
+          w3?.classList.add('is-in');
+          sfx.playCrowdRoar(0.85);
+        }, 1700);
+
+        // 2. Reveal Fighter Select underneath after "BITCH!" lands, then smoothly fade out!
         const tReveal = setTimeout(() => {
           if (this.elTitle) this.elTitle.classList.remove('hidden');
           if (this.elChooseBitchSplash) {
             this.elChooseBitchSplash.classList.remove('is-popping');
             this.elChooseBitchSplash.classList.add('is-fading');
           }
-        }, 1300);
+        }, 2650);
         const tHide = setTimeout(() => {
+          sfx.duckMusic(false);
           if (this.elChooseBitchSplash) {
             this.elChooseBitchSplash.classList.remove('is-fading');
             this.elChooseBitchSplash.classList.add('hidden');
           }
-        }, 2450);
-        this._cbTimers.push(tReveal, tHide);
+        }, 3650);
+        this._cbTimers.push(tW1, tW2, tW3, tReveal, tHide);
       } else {
         if (this.elTitle) this.elTitle.classList.remove('hidden');
       }

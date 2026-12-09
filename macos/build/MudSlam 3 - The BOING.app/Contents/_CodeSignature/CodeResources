@@ -128,13 +128,13 @@
 		<data>
 		M1zaF8bTbJVtkf7dlb5GHnvBgG0=
 		</data>
-		<key>Resources/dist/assets/index-CbIXUahO.js</key>
+		<key>Resources/dist/assets/index-CvhSfsTH.css</key>
 		<data>
-		20xM2pLKL1xdo9TxQEakqpMkIPM=
+		oQ86yFhP+bNJhfWmROhEHyaoCO0=
 		</data>
-		<key>Resources/dist/assets/index-YWIV9jP8.css</key>
+		<key>Resources/dist/assets/index-D7m5HCa5.js</key>
 		<data>
-		aa50n7XBW0PUZPzBqYJfHkbmscA=
+		x1UcIIwupJbpmqoyiiyCn6aSwcs=
 		</data>
 		<key>Resources/dist/audio/beavis_butthead_laughing.m4a</key>
 		<data>
@@ -360,6 +360,10 @@
 		<data>
 		GcNhX+jJFp8mMx1TuScsLW58FZI=
 		</data>
+		<key>Resources/dist/audio/choose_yer_bitch.m4a</key>
+		<data>
+		kuzolvRArDeLox8TU2jt1gjtgoY=
+		</data>
 		<key>Resources/dist/audio/intro_voice.m4a</key>
 		<data>
 		I0fFAigJEwuFsc1KjsEiarPof5E=
@@ -370,7 +374,7 @@
 		</data>
 		<key>Resources/dist/index.html</key>
 		<data>
-		jPMw9BwoLe0rq5WLMmFIa6yz8CI=
+		K3+FPB02kYrB6LYpTDzL5faeC1A=
 		</data>
 		<key>Resources/dist/manifest.webmanifest</key>
 		<data>
@@ -616,18 +620,18 @@
 			5EPTH2sNqrYWwY1chKxE+0LSrMEG132L8UkAXgu2CWo=
 			</data>
 		</dict>
-		<key>Resources/dist/assets/index-CbIXUahO.js</key>
+		<key>Resources/dist/assets/index-CvhSfsTH.css</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			eQO5VVFY16jVSN4RJaxCHNV1Bfu9DG2KZtUaWoMVJ1I=
+			KqHYgbLp7UxuzHyj8+8f+rpktnUfpoS7mN+2q7WlvKM=
 			</data>
 		</dict>
-		<key>Resources/dist/assets/index-YWIV9jP8.css</key>
+		<key>Resources/dist/assets/index-D7m5HCa5.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			A1fHP/LFIZQ1H9lKPwvcn3h4ep1RgHFoXByTSuMmaAU=
+			FNcq4m235Ws0RDd4M6DwUAX4hvVrMKQZtbe4rlnaxvw=
 			</data>
 		</dict>
 		<key>Resources/dist/audio/beavis_butthead_laughing.m4a</key>
@@ -1022,6 +1026,13 @@
 			VbYB4Pj8NxtSVGhStgXUt3D8y2QGKlaYvFLA+yk9hvs=
 			</data>
 		</dict>
+		<key>Resources/dist/audio/choose_yer_bitch.m4a</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			hI4UMWIJzISvRMG3bHF50WXBNUQ653ZF0X65ETbP+F4=
+			</data>
+		</dict>
 		<key>Resources/dist/audio/intro_voice.m4a</key>
 		<dict>
 			<key>hash2</key>
@@ -1040,7 +1051,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			7UUnCByb1I8Dku8q7PAHX8Pxph7gxEBzRodU8iJ+vWA=
+			VQUh7OD43D2WF2QpJ+V+Xu6jYZKLb5y1WQH+KKv3B6k=
 			</data>
 		</dict>
 		<key>Resources/dist/manifest.webmanifest</key>
