@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MudSlam 3" />
+    <meta name="theme-color" content="#0a0810" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>MUDSLAM 3: THE BOING — LEGO 3D Edition</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Studio Loading Intro: Two Brothers Entertainment -->
+    <div id="intro-screen" class="intro-screen">
+      <div class="intro-spotlight intro-spot-left"></div>
+      <div class="intro-spotlight intro-spot-right"></div>
+      <div class="intro-content">
+        <div id="intro-logo-wrap" class="intro-logo-wrap shown">
+          <img
+            src="/art/two_brothers_logo.png"
+            class="intro-logo"
+            alt="Two Brothers Entertainment"
+          />
+        </div>
+        <div id="intro-presents" class="intro-presents">PROUDLY PRESENTS:</div>
+        <div id="intro-divider" class="intro-divider"></div>
+
+        <div class="intro-epic-seq">
+          <span id="intro-s1" class="intro-slam intro-s1">WOMEN</span>
+          <span id="intro-s2" class="intro-slam intro-s2">MUD</span>
+          <span id="intro-s3" class="intro-slam intro-s3">CATCHING</span>
+          <span id="intro-s4" class="intro-slam intro-s4 intro-death-word">FIGHT TO THE DEATH</span>
+          <span id="intro-s5" class="intro-slam intro-s5">THE GAME &gt;&gt;&gt;&gt;</span>
+        </div>
+
+        <div class="intro-punchline">
+          <div id="intro-lol" class="intro-lol">
+            <span class="intro-lol-tag">BOING!!</span>
+            <span id="intro-lol-main" class="intro-lol-main">MUDSLAM 3: THE BOING</span>
+          </div>
+          <div id="intro-enjoy" class="intro-enjoy">LEGO EDITION · 3 ROUNDS · BEST OF 3!</div>
+        </div>
+
+        <div class="intro-loader-wrap">
+          <div class="intro-loader-bar">
+            <div id="intro-progress-fill" class="intro-progress-fill"></div>
+          </div>
+          <div id="intro-status" class="intro-status">LOADING 3D ARENA &amp; FIGHTERS...</div>
+        </div>
+        <div id="intro-audio-hint" class="intro-audio-hint hidden">🔊 CLICK TO PLAY SYNCED ANNOUNCER INTRO</div>
+        <div id="intro-skip" class="intro-skip hidden">CLICK, PRESS ANY KEY OR PAD BUTTON TO SKIP</div>
+      </div>
+    </div>
+
+    <!-- Floating Save Toast -->
+    <div id="save-toast" class="save-toast">💾 PROGRESS SAVED!</div>
+
+    <!-- Screen Edge Vignette (Mud Splatter & Critical HP Pulse) -->
+    <div id="screen-fx-vignette" class="screen-fx-vignette" aria-hidden="true"></div>
+
+    <!-- 3D-Projected Floating Damage & Impact Popups -->
+    <div id="damage-popup-layer" class="damage-popup-layer" aria-hidden="true"></div>
+
+    <!-- Optional Live FPS Badge -->
+    <div id="fps-badge" class="fps-badge hidden">60 FPS</div>
+
+    <!-- Broadcast HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <!-- Player Card -->
+        <div class="fighter-card player-card">
+          <div class="hud-portrait-wrap">
+            <img id="p1-portrait" class="hud-portrait" src="/art/portraits/roxy.jpg" alt="P1" />
+          </div>
+          <div class="fighter-card-bars">
+            <div class="fighter-header">
+              <span class="fighter-tag">P1</span>
+              <span class="fighter-name" id="p1-name">ROXY BLAZE</span>
+              <span class="score-badge" id="p1-score-badge">0 PTS</span>
+              <span class="mud-badge" id="p1-mud-badge">MUD 0%</span>
+            </div>
+            <div class="bar-wrap health-wrap">
+              <div class="bar-fill health-trail" id="p1-health-trail"></div>
+              <div class="bar-fill health-fill" id="p1-health"></div>
+            </div>
+            <div class="bar-row-sub">
+              <div class="bar-wrap hype-wrap">
+                <div class="bar-fill hype-fill" id="p1-hype"></div>
+                <span class="bar-label" id="p1-hype-label">HYPE 0%</span>
+              </div>
+              <div class="bar-wrap stam-wrap">
+                <div class="bar-fill stam-fill" id="p1-stam"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Match Info Center -->
+        <div class="match-center">
+          <div class="match-badge" id="match-round">ROUND 1 / 3</div>
+          <div class="boing-timer-row">
+            <div class="round-pips" id="p1-round-pips" title="P1 Round Wins (Best of 3)">
+              <span class="round-pip" id="p1-pip-1"></span>
+              <span class="round-pip" id="p1-pip-2"></span>
+            </div>
+            <div class="match-timer" id="match-timer">01:30</div>
+            <div class="round-pips" id="p2-round-pips" title="P2 Round Wins (Best of 3)">
+              <span class="round-pip" id="p2-pip-1"></span>
+              <span class="round-pip" id="p2-pip-2"></span>
+            </div>
+          </div>
+          <div class="score-line" id="match-subtitle">BEST OF 3 · SCORE OR K.O. · LEGO</div>
+          <div id="crowd-hype-wrap" class="crowd-hype-wrap" title="Stadium Crowd Excitement — hits 100% for Crowd Frenzy!">
+            <div class="crowd-hype-bar"><div id="crowd-hype-fill" class="crowd-hype-fill"></div></div>
+            <span id="crowd-hype-label" class="crowd-hype-label">🔥 CROWD 0%</span>
+          </div>
+          <div id="online-hud-badge" class="online-hud-badge hidden">🌐 ONLINE · --ms</div>
+        </div>
+
+        <!-- Rival Card -->
+        <div class="fighter-card rival-card">
+          <div class="hud-portrait-wrap">
+            <img id="p2-portrait" class="hud-portrait" src="/art/portraits/vixen.jpg" alt="CPU" />
+          </div>
+          <div class="fighter-card-bars">
+            <div class="fighter-header">
+              <span class="mud-badge" id="p2-mud-badge">MUD 0%</span>
+              <span class="score-badge" id="p2-score-badge">0 PTS</span>
+              <span class="fighter-name" id="p2-name">VIXEN VIPER</span>
+              <span class="fighter-tag rival-tag" id="p2-tag">CPU</span>
+            </div>
+            <div class="bar-wrap health-wrap">
+              <div class="bar-fill health-trail rival-health-trail" id="p2-health-trail"></div>
+              <div class="bar-fill health-fill rival-health" id="p2-health"></div>
+            </div>
+            <div class="bar-row-sub">
+              <div class="bar-wrap stam-wrap">
+                <div class="bar-fill stam-fill" id="p2-stam"></div>
+              </div>
+              <div class="bar-wrap hype-wrap">
+                <div class="bar-fill hype-fill rival-hype" id="p2-hype"></div>
+                <span class="bar-label" id="p2-hype-label">HYPE 0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Giant Center Announcer Callout -->
+      <div id="callout" class="callout"></div>
+
+      <!-- MudSlam 3: Signature BOING!! Gong Flash & Round Intermission Card -->
+      <div id="boing-flash" class="boing-flash hidden" aria-hidden="true">
+        <div class="boing-gong-word" id="boing-flash-word">🔔 BOING!! 🔔</div>
+        <div class="boing-gong-sub" id="boing-flash-sub">BEAVIS: "HEH HEH! BOING!!"</div>
+      </div>
+      <div id="round-intermission" class="round-intermission hidden">
+        <div class="ri-kicker" id="ri-kicker">ROUND 1 COMPLETE</div>
+        <div class="ri-winner" id="ri-winner">ROXY BLAZE WINS ROUND 1!</div>
+        <div class="ri-reason" id="ri-reason">WON BY SCORING</div>
+        <div class="ri-scores">
+          <div class="ri-score-col">
+            <span class="ri-name" id="ri-p1-name">P1</span>
+            <span class="ri-pts" id="ri-p1-pts">0 PTS</span>
+            <span class="ri-wins" id="ri-p1-wins">ROUNDS: 1</span>
+          </div>
+          <div class="ri-vs">VS</div>
+          <div class="ri-score-col">
+            <span class="ri-name" id="ri-p2-name">CPU</span>
+            <span class="ri-pts" id="ri-p2-pts">0 PTS</span>
+            <span class="ri-wins" id="ri-p2-wins">ROUNDS: 0</span>
+          </div>
+        </div>
+        <div class="ri-next" id="ri-next">NEXT ROUND STARTING...</div>
+      </div>
+
+      <!-- Dramatic Fatality Banner (FINISH HER! / FATALITY!) -->
+      <div id="fatality-banner" class="fatality-banner hidden">
+        <div id="fatality-title" class="fatality-title">☠️ FINISH HER!! ☠️</div>
+        <div id="fatality-sub" class="fatality-sub">PRESS [E] FOR MUD-PIT FATALITY!!</div>
+      </div>
+
+      <!-- Live Arcade Combo Counter -->
+      <div id="combo-badge" class="combo-badge hidden">
+        <div class="combo-count" id="combo-count">3 HIT COMBO!</div>
+        <div class="combo-move" id="combo-move">WHIRLWIND CLOTHESLINE</div>
+      </div>
+
+      <!-- Pinfall / Grapple Mash Prompt -->
+      <div id="mash-prompt" class="mash-prompt hidden">
+        <div class="mash-title" id="mash-title">MUD-CATCHING LOCKUP!</div>
+        <div class="mash-bar-outer">
+          <div class="mash-bar-fill" id="mash-bar-fill"></div>
+        </div>
+        <div class="mash-hint" id="mash-hint">MASH [K] TO BODY SLAM!</div>
+      </div>
+
+      <!-- Mud Catch Timing Indicator -->
+      <div id="catch-alert" class="catch-alert hidden">PRESS [L] TO CATCH MUD!</div>
+
+      <!-- Arena Hazard / Power-Up Live Alert -->
+      <div id="hazard-alert" class="hazard-alert hidden">🌋 ARENA HAZARD INCOMING!</div>
+
+      <!-- Practice Dojo Live Dummy Controls (Shown only in Practice Dojo) -->
+      <div id="dojo-bar" class="dojo-bar hidden">
+        <span class="dojo-tag">🥋 PRACTICE DOJO · ∞ HP &amp; ∞ HYPE</span>
+        <button id="dojo-dummy-btn" class="hud-btn active-audio" type="button">🤖 DUMMY: STANDING</button>
+        <button id="dojo-reset-btn" class="hud-btn" type="button">↺ RESET POSITIONS</button>
+      </div>
+
+      <!-- Commentary Broadcast Ticker & Controls Bar -->
+      <div class="hud-bottom">
+        <div class="commentary-box" id="commentary-box">
+          <span class="live-dot">B&amp;B BOOTH</span>
+          <span class="speaker-pill is-butthead" id="commentary-speaker">BUTT-HEAD</span>
+          <span id="commentary-text">Uh huh huh... welcome to Mud-Catching Championship! This is gonna be cool!</span>
+        </div>
+        <div class="controls-strip">
+          <span id="controls-keys-1p" class="controls-keys-group">
+            <span><kbd>WASD</kbd> Move</span>
+            <span><kbd>J</kbd>×3 Combo</span>
+            <span><kbd>K</kbd> Grapple (J/K/L Throw)</span>
+            <span><kbd>L</kbd> Mud / Catch</span>
+            <span><kbd>SPACE</kbd> Dash (+J/K/L Tricks!)</span>
+            <span><kbd>U</kbd> Spin Kick</span>
+            <span><kbd>I</kbd> Hurricanrana</span>
+            <span><kbd>B</kbd> 🧻 The Bunghole</span>
+            <span><kbd>Q</kbd> Block/Parry</span>
+            <span><kbd>T</kbd> Taunt</span>
+            <span><kbd>E</kbd> Pin / Finisher</span>
+          </span>
+          <span id="controls-keys-2p" class="controls-keys-group hidden">
+            <span class="p1-key-tag">P1:</span>
+            <span><kbd>WASD</kbd> Move</span>
+            <span><kbd>F</kbd> Hit</span>
+            <span><kbd>G</kbd> Grapple</span>
+            <span><kbd>H</kbd> Mud/Catch</span>
+            <span><kbd>SPACE</kbd> Dash</span>
+            <span><kbd>Q</kbd> Block</span>
+            <span><kbd>E</kbd> Pin/Fin</span>
+            <span><kbd>B</kbd> 🧻Bung</span>
+            <span class="p2-key-tag">P2:</span>
+            <span><kbd>↑↓←→</kbd> Move</span>
+            <span><kbd>J</kbd> Hit</span>
+            <span><kbd>K</kbd> Grapple</span>
+            <span><kbd>L</kbd> Mud/Catch</span>
+            <span><kbd>ENTER</kbd> Dash</span>
+            <span><kbd>;</kbd> Block</span>
+            <span><kbd>P</kbd> Pin/Fin</span>
+            <span><kbd>M</kbd> 🧻Bung</span>
+          </span>
+          <button id="pause-btn" class="hud-btn" title="Pause / Quit (ESC)">⏸ PAUSE [ESC]</button>
+          <button id="cam-hud-btn" class="hud-btn" title="Switch Camera Angle (F2 / ⌘E)">🎥 CAM</button>
+          <button id="moves-btn" class="hud-btn" title="Move List & Combos (TAB)">📋 MOVES [TAB]</button>
+          <button id="controller-hud-btn" class="hud-btn" title="Game Controller & On-Screen Pad Settings">🎮 CONTROLLER</button>
+          <button id="voice-btn" class="hud-btn active-audio" title="Toggle Beavis & Butt-Head Voice Commentary">🎙 B&amp;B VOICE</button>
+          <button id="music-btn" class="hud-btn active-audio" title="Toggle Beavis & Butt-Head Music">🎵 B&amp;B MUSIC</button>
+          <button id="mute-btn" class="hud-btn" title="Toggle All Audio">🔊 SFX</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 1: Game Mode Select Screen -->
+    <div id="player-select-screen" class="overlay hidden">
+      <div class="title-card player-select-card">
+        <div class="wwf-pill">TWO BROTHERS ENTERTAINMENT · LEGO 3D EDITION</div>
+        <h1 class="ps-hero-title">MUDSLAM 3: THE BOING</h1>
+        <p class="ps-sub">3 ROUNDS · BEST OF 3 BY SCORE OR K.O. · SELECT YOUR MODE</p>
+
+        <div class="ps-mode-cards-grid">
+          <button id="ps-mode-face" class="ps-mode-card ps-mode-face active" type="button">
+            <div class="ps-card-badge">BEST OF 3 · 3×90s</div>
+            <div class="ps-card-icon">🧱</div>
+            <div class="ps-card-title">FACE TO FACE</div>
+            <div class="ps-card-desc">3×90s BOING rounds! Win Best 2 of 3 by live Score or Brick-Burst K.O. (1P or 2P Local)!</div>
+            <div class="ps-card-cta">SELECT MODE →</div>
+          </button>
+
+          <button id="ps-mode-tournament" class="ps-mode-card ps-mode-tourney" type="button">
+            <div class="ps-card-badge">8-FIGHTER CUP</div>
+            <div class="ps-card-icon">🏆</div>
+            <div class="ps-card-title">TOURNAMENT</div>
+            <div class="ps-card-desc">Win 3 straight bouts through the Grand Bracket to claim the Gold Belt &amp; VIP Award!</div>
+            <div class="ps-card-cta">SELECT MODE →</div>
+          </button>
+
+          <button id="ps-mode-death" class="ps-mode-card ps-mode-death" type="button">
+            <div class="ps-card-badge">NO MERCY · ∞ TIME</div>
+            <div class="ps-card-icon">☠️</div>
+            <div class="ps-card-title">VS TO THE DEATH</div>
+            <div class="ps-card-desc">No clock, no mercy! Drain your rival to 0 HP for the brutal Finish Her → Meteor Mud Fatality!</div>
+            <div class="ps-card-cta">SELECT MODE →</div>
+          </button>
+
+          <button id="ps-mode-survival" class="ps-mode-card ps-mode-survival" type="button">
+            <div class="ps-card-badge">ENDLESS GAUNTLET</div>
+            <div class="ps-card-icon">🔥</div>
+            <div class="ps-card-title">SURVIVAL</div>
+            <div class="ps-card-desc">Face endless escalating waves from all 27 fighters with between-wave heal &amp; hype bonuses!</div>
+            <div class="ps-card-cta">ENTER GAUNTLET →</div>
+          </button>
+
+          <button id="ps-mode-online" class="ps-mode-card ps-mode-online" type="button">
+            <div class="ps-card-badge">P2P INTERNET VERSUS</div>
+            <div class="ps-card-icon">🌐</div>
+            <div class="ps-card-title">ONLINE MULTIPLAYER</div>
+            <div class="ps-card-desc">Host a 5-letter Room Code or join a friend anywhere online for real-time 1v1 mud-catching!</div>
+            <div class="ps-card-cta">OPEN ONLINE LOBBY →</div>
+          </button>
+        </div>
+
+        <div class="ps-players-row">
+          <button id="ps-pick-1p" class="players-pill active" type="button">🤖 1P VS CPU</button>
+          <button id="ps-pick-2p" class="players-pill" type="button">🎮 2P LOCAL VERSUS</button>
+        </div>
+
+        <!-- Arena Theme & CPU Difficulty Quick Selectors -->
+        <div class="ps-options-bar">
+          <div class="ps-opt-group">
+            <span class="ps-opt-lbl">🏟 ARENA:</span>
+            <button class="opt-chip active" data-arena="midnight" type="button">🌃 MIDNIGHT</button>
+            <button class="opt-chip" data-arena="bayou" type="button">🧪 BAYOU</button>
+            <button class="opt-chip" data-arena="blood_moon" type="button">🩸 BLOOD MOON</button>
+            <button class="opt-chip" data-arena="royal_gold" type="button">👑 ROYAL VIP</button>
+            <button class="opt-chip" data-arena="cyber_neon" type="button">⚡ CYBER NEON</button>
+            <button class="opt-chip" data-arena="inferno_cage" type="button">🔥 INFERNO</button>
+          </div>
+          <div class="ps-opt-group">
+            <span class="ps-opt-lbl">🔥 CPU AI:</span>
+            <button class="opt-chip" data-diff="rookie" type="button">ROOKIE</button>
+            <button class="opt-chip active" data-diff="pro" type="button">PRO</button>
+            <button class="opt-chip" data-diff="brutal" type="button">☠️ BRUTAL</button>
+          </div>
+          <div class="ps-opt-group">
+            <span class="ps-opt-lbl">🌋 PIT:</span>
+            <button id="opt-hazards-btn" class="opt-chip active" type="button">HAZARDS &amp; DROPS: ON</button>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="ps-resume-btn" class="gold-btn hidden" type="button">▶ RESUME SAVED TOURNAMENT</button>
+          <button id="ps-continue-btn" class="primary-btn" type="button">🔥 CONTINUE TO FIGHTER SELECT →</button>
+          <button id="ps-dojo-btn" class="secondary-btn" type="button">🥋 PRACTICE DOJO</button>
+          <button id="ps-controller-btn" class="secondary-btn" type="button">🎮 CONTROLLER</button>
+          <button id="ps-trophy-btn" class="secondary-btn" type="button">🌹 AWARDS &amp; SAVE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Online Multiplayer Lobby Overlay -->
+    <div id="online-lobby-screen" class="overlay hidden">
+      <div class="title-card online-lobby-card">
+        <div class="fighter-select-topbar">
+          <button id="online-back-btn" class="secondary-btn back-ps-btn" type="button">← GAME MODE</button>
+          <div class="wwf-pill">🌐 REAL-TIME WEBRTC P2P MULTIPLAYER</div>
+        </div>
+        <h1 class="ps-hero-title">ONLINE MULTIPLAYER</h1>
+        <p class="ps-sub">HOST A ROOM CODE OR JOIN A FRIEND ANYWHERE!</p>
+
+        <div class="online-rules-row">
+          <span class="online-rules-lbl">HOST RULES:</span>
+          <button id="online-rule-face" class="players-pill active" type="button">🥊 FACE TO FACE</button>
+          <button id="online-rule-death" class="players-pill" type="button">☠️ VS TO THE DEATH</button>
+        </div>
+
+        <div class="online-panels">
+          <div class="online-panel online-host-panel">
+            <div class="ps-card-badge">PLAYER 1 · HOST</div>
+            <h3 class="online-panel-title">🏟 HOST A ROOM</h3>
+            <p class="online-panel-desc">Create an instant room code and send it to your opponent to clash live in the mud pit!</p>
+            <button id="online-host-btn" class="primary-btn online-action-btn" type="button">🌐 CREATE ROOM CODE</button>
+            <div id="online-code-box" class="online-code-box hidden">
+              <div class="online-code-label">SHARE THIS ROOM CODE:</div>
+              <div id="online-room-code" class="online-room-code">-----</div>
+              <div class="online-copy-row">
+                <button id="online-copy-code-btn" class="secondary-btn online-mini-btn" type="button">📋 COPY CODE</button>
+                <button id="online-copy-link-btn" class="secondary-btn online-mini-btn" type="button">🔗 COPY INVITE LINK</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="online-panel online-join-panel">
+            <div class="ps-card-badge">PLAYER 2 · GUEST</div>
+            <h3 class="online-panel-title">⚡ JOIN A ROOM</h3>
+            <p class="online-panel-desc">Got a friend's 5-letter Room Code? Type it below and jump straight into Fighter Select!</p>
+            <input
+              id="online-join-input"
+              class="online-code-input"
+              type="text"
+              maxlength="8"
+              placeholder="ENTER CODE (e.g. MUD42)"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="online-join-btn" class="gold-btn online-action-btn" type="button">⚡ JOIN ONLINE ROOM</button>
+          </div>
+        </div>
+
+        <div id="online-status-banner" class="online-status-banner">
+          Ready — Host a room or enter a friend's code to connect!
+        </div>
+      </div>
+    </div>
+
+    <!-- Dramatic Arcade Pop-Up Transition Before Fighter Select -->
+    <div id="choose-bitch-splash" class="choose-bitch-splash hidden" aria-hidden="true">
+      <div class="cb-card">
+        <div class="cb-game-name">GIRLZ MUD-SLAM CHALLENGE</div>
+        <div class="cb-headline">CHOOSE YER BITCH!</div>
+        <div id="cb-mode-tag" class="cb-mode-tag">🥊 FACE TO FACE</div>
+      </div>
+    </div>
+
+    <!-- Screen 2: Separate Fighter Select Screen ("Girlz Mud-Slam Challenge" / "Choose Yer Bitch") -->
+    <div id="title-screen" class="overlay hidden">
+      <div class="title-card wide-card">
+        <div class="fighter-select-topbar">
+          <button id="back-to-player-select-btn" class="secondary-btn back-ps-btn" type="button">← GAME MODE</button>
+          <div id="fighter-mode-pill" class="wwf-pill">🥊 FACE TO FACE MODE · 1P VS CPU</div>
+        </div>
+        <h1 class="game-title">
+          <span class="title-mud">GIRLZ MUD-SLAM CHALLENGE</span>
+          <span class="title-champ title-bitch-sub">CHOOSE YER BITCH</span>
+        </h1>
+        <p class="title-sub">
+          27 mud-catching superstars ready for the pit — including <strong>Mia Khalifa</strong>, <strong>Hillary Clinton</strong>, <strong>Mother Teresa</strong>, <strong>Mr. Garrison</strong>, <strong>Dylan Mulvaney</strong>, <strong>Derek &amp; Carlo</strong>, <strong>Merkel</strong>, <strong>Thatcher</strong>, <strong>Streisand</strong>, <strong>Jolie</strong>, <strong>Elton John</strong>, <strong>The Pope</strong> &amp; <strong>Freddie Mercury</strong>!
+        </p>
+
+        <!-- Saved Career Summary Strip -->
+        <div id="career-strip" class="career-strip">
+          <span>🏆 CUPS: <strong id="career-cups">0</strong></span>
+          <span>🥊 WINS: <strong id="career-wins">0</strong></span>
+          <span>🔥 STREAK: <strong id="career-streak">0</strong></span>
+          <span>🌋 BEST WAVE: <strong id="career-survival">0</strong></span>
+          <span>🧤 CATCHES: <strong id="career-catches">0</strong></span>
+          <span>🌹 AWARDS: <strong id="career-awards">0 / 10</strong></span>
+        </div>
+
+        <!-- Live VS Matchup Stat Comparison & Randomizer Strip -->
+        <div id="vs-preview-strip" class="vs-preview-strip">
+          <div class="vs-fighter-mini vs-p1">
+            <img id="vs-p1-img" class="vs-mini-img" src="/art/portraits/roxy.jpg" alt="P1" />
+            <div class="vs-mini-info">
+              <div class="vs-mini-name" id="vs-p1-name">ROXY BLAZE</div>
+              <div class="vs-mini-style" id="vs-p1-style">Wildfire Brawler</div>
+              <div class="vs-mini-bars">
+                <span>HP <i id="vs-p1-hp">105</i></span>
+                <span>PWR <i id="vs-p1-pwr">62</i></span>
+                <span>MUD <i id="vs-p1-mud">44%</i></span>
+              </div>
+            </div>
+          </div>
+          <div class="vs-center-tools">
+            <div class="vs-badge-big">VS</div>
+            <div class="vs-random-row">
+              <button id="rand-p1-btn" class="vs-rand-btn" type="button" title="Random Player 1">🎲 P1</button>
+              <button id="rand-both-btn" class="vs-rand-btn vs-rand-both" type="button" title="Shuffle Both Fighters">🎲 RANDOM</button>
+              <button id="rand-p2-btn" class="vs-rand-btn" type="button" title="Random Opponent">🎲 P2</button>
+            </div>
+          </div>
+          <div class="vs-fighter-mini vs-p2">
+            <div class="vs-mini-info">
+              <div class="vs-mini-name" id="vs-p2-name">VIXEN VIPER</div>
+              <div class="vs-mini-style" id="vs-p2-style">Venom Striker</div>
+              <div class="vs-mini-bars">
+                <span>HP <i id="vs-p2-hp">100</i></span>
+                <span>PWR <i id="vs-p2-pwr">58</i></span>
+                <span>MUD <i id="vs-p2-mud">42%</i></span>
+              </div>
+            </div>
+            <img id="vs-p2-img" class="vs-mini-img" src="/art/portraits/vixen.jpg" alt="P2" />
+          </div>
+        </div>
+
+        <!-- Hidden mode tabs (mode is chosen on Screen 1) -->
+        <div class="mode-tabs hidden">
+          <button id="tab-face" class="mode-tab active">🥊 FACE TO FACE MODE</button>
+          <button id="tab-tournament" class="mode-tab">🏆 TOURNAMENT MODE</button>
+          <button id="tab-death" class="mode-tab death-tab">☠️ VS TO THE DEATH MODE</button>
+          <button id="tab-survival" class="mode-tab">🔥 SURVIVAL GAUNTLET</button>
+        </div>
+
+        <!-- 1P vs 2P Local Selector (Shown in Face to Face & VS To The Death) -->
+        <div id="players-bar" class="rules-bar">
+          <button id="players-1p-btn" class="players-pill active" type="button">🤖 1P VS CPU</button>
+          <button id="players-2p-btn" class="players-pill" type="button">🎮 2P LOCAL VERSUS</button>
+        </div>
+
+        <!-- Fighter Selectors (Side-by-side in Face to Face & VS To The Death!) -->
+        <div class="roster-columns">
+          <!-- Player Fighter Selector -->
+          <div id="player-section" class="roster-section">
+            <div class="roster-label" id="player-roster-label">CHOOSE PLAYER 1 FIGHTER:</div>
+            <div id="player-roster-grid" class="roster-grid"></div>
+          </div>
+
+          <!-- Rival / P2 Selector (Shown in Face to Face & VS To The Death) -->
+          <div id="rival-section" class="roster-section">
+            <div class="roster-label" id="rival-roster-label">CHOOSE OPPONENT FIGHTER:</div>
+            <div id="rival-roster-grid" class="roster-grid"></div>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="resume-btn" class="gold-btn hidden">▶ RESUME SAVED TOURNAMENT</button>
+          <button id="start-btn" class="primary-btn">🏆 ENTER TOURNAMENT BRACKET!</button>
+          <button id="title-controller-btn" class="secondary-btn" type="button">🎮 CONTROLLER</button>
+          <button id="trophy-btn" class="secondary-btn">🌹 AWARDS &amp; SAVE</button>
+          <button id="title-music-btn" class="secondary-btn">🎵 B&amp;B MUSIC: ON</button>
+        </div>
+
+        <div id="controls-preview-1p" class="controls-preview">
+          <span><kbd>J</kbd>→<kbd>J</kbd>→<kbd>J</kbd> 3-Hit Combo</span>
+          <span><kbd>J</kbd>→<kbd>L</kbd> Triple Mud Volley</span>
+          <span><kbd>SPACE</kbd>+<kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd> Dropkick / Slide Sweep / Hurricanrana</span>
+          <span><kbd>U</kbd> Tornado Kick</span>
+          <span><kbd>B</kbd> 🧻 The Bunghole Special!</span>
+          <span><kbd>K</kbd> Grapple (<kbd>J</kbd> Suplex / <kbd>K</kbd> Slam / <kbd>L</kbd> Mud Dunk)</span>
+          <span><kbd>Q</kbd>/<kbd>SHIFT</kbd> Block &amp; Parry</span>
+          <span><kbd>T</kbd> Taunt (+Hype)</span>
+          <span><kbd>E</kbd> Pinfall &amp; Finisher</span>
+        </div>
+        <div id="controls-preview-2p" class="controls-preview hidden">
+          <span><strong class="p1-key-tag">P1:</strong> <kbd>WASD</kbd> Move · <kbd>F</kbd> Hit · <kbd>G</kbd> Grapple · <kbd>H</kbd> Mud/Catch · <kbd>SPACE</kbd> Dash · <kbd>B</kbd> 🧻Bunghole · <kbd>Q</kbd> Block · <kbd>E</kbd> Pin/Finisher</span>
+          <span><strong class="p2-key-tag">P2:</strong> <kbd>↑↓←→</kbd> Move · <kbd>J</kbd> Hit · <kbd>K</kbd> Grapple · <kbd>L</kbd> Mud/Catch · <kbd>ENTER</kbd> Dash · <kbd>M</kbd> 🧻Bunghole · <kbd>;</kbd> Block · <kbd>P</kbd> Pin/Finisher</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live 8-Fighter Tournament Bracket Overlay -->
+    <div id="bracket-screen" class="overlay hidden">
+      <div class="title-card bracket-card">
+        <div class="wwf-pill" id="bracket-pill">MUD-CATCHING GRAND TOURNAMENT</div>
+        <h2 class="bracket-heading" id="bracket-heading">QUARTERFINALS — ROAD TO THE GOLD BELT</h2>
+        <p class="bracket-sub" id="bracket-sub">Win 3 straight mud-catching bouts to unlock the VIP Gentleman Award &amp; Gold Belt!</p>
+
+        <div id="bracket-visual" class="bracket-visual"></div>
+
+        <div class="title-actions">
+          <button id="bracket-fight-btn" class="primary-btn">🔔 RING THE BELL — NEXT BOUT!</button>
+          <button id="bracket-save-btn" class="gold-btn">💾 SAVE PROGRESS</button>
+          <button id="bracket-vip-btn" class="secondary-btn hidden">🌹 VIP CELEBRATION</button>
+          <button id="bracket-menu-btn" class="secondary-btn">TITLE MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trophy Room & Save Progress Manager Overlay -->
+    <div id="trophy-screen" class="overlay hidden">
+      <div class="title-card bracket-card">
+        <div class="wwf-pill">CAREER TROPHY ROOM &amp; SAVE MANAGER</div>
+        <h2 class="bracket-heading">AWARDS &amp; SAVED PROGRESS</h2>
+        <p class="bracket-sub" id="save-timestamp">Progress auto-saves in your browser after every bout.</p>
+
+        <div id="awards-grid" class="awards-grid"></div>
+
+        <div class="title-actions">
+          <button id="save-now-btn" class="gold-btn">💾 SAVE NOW</button>
+          <button id="export-save-btn" class="secondary-btn">📥 EXPORT SAVE FILE</button>
+          <button id="import-save-btn" class="secondary-btn">📤 IMPORT SAVE FILE</button>
+          <input id="import-save-input" type="file" accept=".json,application/json" class="hidden" />
+          <button id="reset-save-btn" class="danger-btn">🗑 RESET SAVE</button>
+          <button id="trophy-close-btn" class="primary-btn">BACK TO MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-blocking Live 3D VIP Gentleman Award Celebration Bar -->
+    <div id="vip-stage-bar" class="vip-stage-bar hidden">
+      <div class="vip-stage-card">
+        <img class="vip-stage-portrait" src="/art/vip_mr_golden_rose.jpg" alt="Mr. Golden Rose" />
+        <div class="vip-stage-content">
+          <div class="vip-stage-badge">🌹 TOURNAMENT GRAND PRIZE UNLOCKED 🌹</div>
+          <div class="vip-stage-title" id="vip-stage-title">MR. GOLDEN ROSE SALUTES THE CHAMPION!</div>
+          <div class="vip-stage-desc" id="vip-stage-desc">
+            Tuxedo bow-tie, crisp cuffs, and a golden rose for the Undisputed Mud-Catching Champion!
+          </div>
+          <div class="title-actions" style="justify-content: flex-start; margin-bottom: 0; margin-top: 10px;">
+            <button id="vip-bracket-btn" class="gold-btn">🏆 VIEW FINAL BRACKET</button>
+            <button id="vip-trophy-btn" class="secondary-btn">🌹 TROPHY ROOM</button>
+            <button id="vip-menu-btn" class="secondary-btn">TITLE MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game Move List & Tricks Guide Overlay (TAB) -->
+    <div id="moves-screen" class="overlay hidden">
+      <div class="title-card bracket-card">
+        <div class="wwf-pill">MUD-CATCHING MOVE LIST &amp; TRICKS</div>
+        <h2 class="bracket-heading">COMBOS, TRICKS &amp; COUNTERS</h2>
+        <p class="bracket-sub">Game paused while viewing moves. Press <strong>TAB</strong> or click Resume to jump right back in!</p>
+
+        <div class="moves-grid">
+          <div class="move-group">
+            <div class="move-group-title">🔥 STRIKE &amp; MUD COMBOS</div>
+            <div class="move-row"><span class="move-keys"><kbd>J</kbd> → <kbd>J</kbd> → <kbd>J</kbd></span><span class="move-name">3-Hit Whirlwind Clothesline (Knockdown!)</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>J</kbd> → <kbd>L</kbd></span><span class="move-name">Triple Mud Volley (3-Way Spread!)</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>J</kbd>+<kbd>K</kbd> or <kbd>U</kbd></span><span class="move-name">360° Tornado Spin Kick</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>L</kbd> (Incoming Mud)</span><span class="move-name">Mid-Air Mud-Catch Counter! (+30 Hype)</span></div>
+          </div>
+
+          <div class="move-group">
+            <div class="move-group-title">⚡ DASH &amp; AERIAL TRICKS</div>
+            <div class="move-row"><span class="move-keys"><kbd>SPACE</kbd> → <kbd>J</kbd></span><span class="move-name">Flying Mud Dropkick (Rope Bounce = Super!)</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>SPACE</kbd> → <kbd>K</kbd></span><span class="move-name">Sliding Mud Sweep (Trips for instant Pin!)</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>SPACE</kbd> → <kbd>L</kbd> or <kbd>I</kbd></span><span class="move-name">Mud Hurricanrana Headscissors Flip!</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>B</kbd> (P2: <kbd>M</kbd>)</span><span class="move-name">🧻 THE BUNGHOLE!! Cornholio Atomic Hip-Drop (30% Hype)</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>T</kbd> or <kbd>F</kbd></span><span class="move-name">Crowd Taunt Flex (+22% Hype!)</span></div>
+          </div>
+
+          <div class="move-group">
+            <div class="move-group-title">🤼 GRAPPLE LOCKUP THROWS</div>
+            <div class="move-row"><span class="move-keys"><kbd>K</kbd> (Close)</span><span class="move-name">Start Collar-and-Elbow Mud-Catch Lockup</span></div>
+            <div class="move-row"><span class="move-keys">Mash <kbd>K</kbd></span><span class="move-name">Thunderous Mud Body Slam</span></div>
+            <div class="move-row"><span class="move-keys">Mash <kbd>J</kbd></span><span class="move-name">High-Arching German Suplex (+25 Hype!)</span></div>
+            <div class="move-row"><span class="move-keys">Mash <kbd>L</kbd></span><span class="move-name">Face-First Mud Dunk (+38% Mud Blind!)</span></div>
+          </div>
+
+          <div class="move-group">
+            <div class="move-group-title">🛡 DEFENSE, PARRY &amp; PIN</div>
+            <div class="move-row"><span class="move-keys">Hold <kbd>Q</kbd> / <kbd>SHIFT</kbd></span><span class="move-name">Guard Block (-70% Damage, No Knockdown)</span></div>
+            <div class="move-row"><span class="move-keys">Tap <kbd>Q</kbd> / <kbd>SHIFT</kbd></span><span class="move-name">Perfect Parry Reversal! (Stun + Hype!)</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>E</kbd> (Rival Down)</span><span class="move-name">1-2-3 Mud-Catch Pinfall!</span></div>
+            <div class="move-row"><span class="move-keys"><kbd>E</kbd> (100% Hype)</span><span class="move-name">Signature Mud-Catch Mega Slam Finisher!</span></div>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="moves-close-btn" class="primary-btn">▶ RESUME MATCH</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu Overlay (ESC) -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="title-card result-card">
+        <div class="wwf-pill">MATCH PAUSED · MUDSLAM 2 v2.5</div>
+        <h2 class="bracket-heading">⏸ PAUSED</h2>
+        <p class="bracket-sub">Press <strong>ESC</strong> or click Resume to jump back into the mud pit, tweak camera, arena, hazards, or audio live.</p>
+        <div class="pause-settings-grid">
+          <button id="pause-arena-btn" class="players-pill" type="button">🏟 ARENA: PPV MIDNIGHT</button>
+          <button id="pause-cam-btn" class="players-pill" type="button">🎥 CAM: BROADCAST</button>
+          <button id="pause-diff-btn" class="players-pill" type="button">🔥 CPU AI: PRO</button>
+          <button id="pause-hazards-btn" class="players-pill active" type="button">🌋 HAZARDS: ON</button>
+          <button id="pause-gfx-btn" class="players-pill" type="button">✨ GRAPHICS: AUTO</button>
+          <button id="pause-fps-btn" class="players-pill" type="button">📊 FPS COUNTER: OFF</button>
+        </div>
+        <div class="pause-mixer-row">
+          <label class="mixer-item">
+            <span>🎵 BGM <strong id="pause-bgm-val">72%</strong></span>
+            <input id="pause-bgm-vol" type="range" min="0" max="100" value="72" />
+          </label>
+          <label class="mixer-item">
+            <span>🎙 VOICE <strong id="pause-voice-val">96%</strong></span>
+            <input id="pause-voice-vol" type="range" min="0" max="100" value="96" />
+          </label>
+        </div>
+        <div class="title-actions">
+          <button id="pause-resume-btn" class="primary-btn">▶ RESUME MATCH</button>
+          <button id="pause-controller-btn" class="secondary-btn" type="button">🎮 CONTROLLER SETTINGS</button>
+          <button id="pause-restart-btn" class="secondary-btn">🔄 RESTART MATCH</button>
+          <button id="pause-quit-btn" class="danger-btn">🚪 QUIT GAME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Controller Interface & Mapping Overlay -->
+    <div id="controller-screen" class="overlay hidden">
+      <div class="title-card controller-card">
+        <div class="wwf-pill">🎮 XBOX · PLAYSTATION · SWITCH PRO · VIRTUAL ARCADE PAD</div>
+        <h2 class="bracket-heading">GAME CONTROLLER INTERFACE</h2>
+        <p class="bracket-sub">Plug in or Bluetooth-pair any controller, pick a layout preset (including <strong>PS3 Wrestling Pro</strong>), or click any action below to remap!</p>
+
+        <div class="ctrl-status-grid">
+          <div class="ctrl-slot-card" id="ctrl-slot-1">
+            <div class="ctrl-slot-tag">CONTROLLER 1 (P1 / ONLINE)</div>
+            <div class="ctrl-slot-name" id="ctrl-slot-1-name">Not connected — press any button on pad</div>
+          </div>
+          <div class="ctrl-slot-card" id="ctrl-slot-2">
+            <div class="ctrl-slot-tag">CONTROLLER 2 (2P LOCAL)</div>
+            <div class="ctrl-slot-name" id="ctrl-slot-2-name">Optional — connect 2nd pad for 2P Local</div>
+          </div>
+        </div>
+
+        <div class="ctrl-toggles-row">
+          <button id="ctrl-toggle-virtual-btn" class="players-pill" type="button">🕹 ON-SCREEN CONTROLLER: OFF</button>
+          <button id="ctrl-toggle-rumble-btn" class="players-pill active" type="button">📳 RUMBLE HAPTICS: ON</button>
+          <button id="ctrl-test-rumble-btn" class="secondary-btn online-mini-btn" type="button">⚡ TEST VIBRATION</button>
+        </div>
+
+        <div class="ctrl-presets-row">
+          <span class="ps-opt-lbl">PRESET:</span>
+          <button class="opt-chip active" data-gp-preset="default" type="button">ARCADE DEFAULT</button>
+          <button class="opt-chip" data-gp-preset="ps3_pro" type="button">PS3 WRESTLING PRO</button>
+          <button class="opt-chip" data-gp-preset="brawler" type="button">CLASSIC BRAWLER</button>
+          <button id="ctrl-reset-map-btn" class="secondary-btn online-mini-btn" type="button">↺ RESET</button>
+        </div>
+        <div id="ctrl-remap-banner" class="ctrl-remap-banner hidden">🎯 PRESS ANY BUTTON ON YOUR GAMEPAD TO BIND — OR PRESS ESC TO CANCEL</div>
+
+        <div id="ctrl-map-grid" class="ctrl-map-grid"></div>
+
+        <div class="title-actions">
+          <button id="controller-close-btn" class="primary-btn" type="button">✓ DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- On-Screen Virtual Arcade Game Controller Overlay (Toggleable during gameplay) -->
+    <div id="virtual-gamepad" class="virtual-gamepad hidden" aria-label="On-screen Game Controller">
+      <div class="vpad-left">
+        <div class="vpad-shoulders-left">
+          <button class="vpad-pill vpad-hold-block" id="vpad-block-btn" type="button">L2 BLOCK</button>
+          <button class="vpad-pill" data-vaction="spinkick" type="button">L1 SPIN</button>
+        </div>
+        <div id="vpad-stick-base" class="vpad-stick-base">
+          <div class="vpad-stick-ring"></div>
+          <div id="vpad-stick-knob" class="vpad-stick-knob"></div>
+        </div>
+      </div>
+
+      <div class="vpad-right">
+        <div class="vpad-shoulders-right">
+          <button class="vpad-pill" data-vaction="rana" type="button">R1 RANA</button>
+          <button class="vpad-pill vpad-pill-fin" data-vaction="pinfin" type="button">R2 PIN/FIN</button>
+          <button class="vpad-pill vpad-pill-bung" data-vaction="bunghole" type="button">🧻 BUNG</button>
+          <button class="vpad-pill" data-vaction="taunt" type="button">TAUNT</button>
+        </div>
+        <div class="vpad-diamond">
+          <button class="vpad-face vpad-y" data-vaction="grapple" type="button"><span>Y</span><small>GRAPPLE</small></button>
+          <button class="vpad-face vpad-x" data-vaction="strike" type="button"><span>X</span><small>HIT</small></button>
+          <button class="vpad-face vpad-b" data-vaction="mud" type="button"><span>B</span><small>MUD</small></button>
+          <button class="vpad-face vpad-a" data-vaction="dash" type="button"><span>A</span><small>DASH</small></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Defeat Post-Match Overlay -->
+    <div id="result-screen" class="overlay hidden">
+      <div class="title-card result-card">
+        <div class="wwf-pill" id="result-pill">BOUT COMPLETE</div>
+        <div class="result-hero-row">
+          <img id="result-portrait" class="result-portrait" src="/art/portraits/roxy.jpg" alt="Winner" />
+          <div id="result-grade" class="result-grade grade-a">
+            <span class="result-grade-lbl">RANK</span>
+            <span id="result-grade-letter" class="result-grade-letter">A</span>
+          </div>
+        </div>
+        <h2 class="result-heading" id="result-heading">1 - 2 - 3! WINNER!</h2>
+        <p class="result-desc" id="result-desc"></p>
+        <div id="result-award-banner" class="result-award-banner hidden"></div>
+        <div class="result-stats" id="result-stats"></div>
+        <div class="title-actions">
+          <button id="next-match-btn" class="primary-btn">VIEW BRACKET ▶</button>
+          <button id="rematch-btn" class="secondary-btn">REMATCH</button>
+          <button id="menu-btn" class="secondary-btn">TITLE MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Console Gamepad Menu Legend Pill (auto-shown when controller is connected in menus) -->
+    <div id="gp-nav-hint" class="gp-nav-hint hidden" aria-live="polite">
+      <span class="gp-hint-badge">🎮 PAD</span>
+      <span id="gp-nav-hint-text">D-PAD/STICK Navigate · A/✕ Select · B/○ Back · START Go</span>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

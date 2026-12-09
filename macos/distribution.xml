@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>MudSlam 3: The BOING — LEGO 3D Edition (v3.0)</title>
+    <organization>com.twobrothers</organization>
+    <domains enable_localSystem="true"/>
+    <options customize="never" require-scripts="false" rootVolumeOnly="true"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <choices-outline>
+        <line choice="default">
+            <line choice="com.twobrothers.mudslam3boing.pkg"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="com.twobrothers.mudslam3boing.pkg" visible="false">
+        <pkg-ref id="com.twobrothers.mudslam3boing.pkg"/>
+    </choice>
+    <pkg-ref id="com.twobrothers.mudslam3boing.pkg" version="3.0" onConclusion="none">MudSlam3TheBOING-component.pkg</pkg-ref>
+</installer-gui-script>
