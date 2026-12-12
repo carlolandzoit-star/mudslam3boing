@@ -1937,7 +1937,11 @@ class MudCatchingGame {
       onlineCopyLinkBtn.addEventListener('click', async () => {
         const code = this.net.roomCode;
         if (!code) return;
-        const url = `${window.location.origin}${window.location.pathname}?room=${code}`;
+        // The Mac app runs on http://127.0.0.1 — invite links must point at the public web build instead.
+        const publicUrl = String(import.meta.env.VITE_PUBLIC_URL || '').replace(/\/+$/, '');
+        const isLocal = /^(localhost|127\.|192\.168\.|10\.)/.test(window.location.hostname);
+        const base = publicUrl && isLocal ? `${publicUrl}/` : `${window.location.origin}${window.location.pathname}`;
+        const url = `${base}?room=${code}`;
         try {
           await navigator.clipboard.writeText(url);
           this._showToast('🔗 INVITE LINK COPIED!');
@@ -3080,6 +3084,23 @@ class MudCatchingGame {
         this._applyGuestStateSnapshot(msg);
         break;
       }
+      case 'boing': {
+        if (!this.net.isGuest()) return;
+        if (typeof msg.br === 'number') this.boutRound = msg.br;
+        this._triggerBoingGong(msg.word || '🔔 BOING!! 🔔', Boolean(msg.isEnd), true);
+        break;
+      }
+      case 'round_over': {
+        if (!this.net.isGuest()) return;
+        this._applyGuestRoundOver(msg);
+        break;
+      }
+      case 'round_start': {
+        if (!this.net.isGuest() || !this.player || !this.rival) return;
+        this.boutRound = msg.br || Math.min(3, this.boutRound + 1);
+        this._startBoutRound();
+        break;
+      }
       case 'callout': {
         if (!this.net.isGuest()) return;
         this.showCallout(msg.text, msg.dur || 1.2);
@@ -3227,6 +3248,10 @@ class MudCatchingGame {
       p1: pack(this.player),
       p2: pack(this.rival),
       pr: proj,
+      br: this.boutRound,
+      rw: [this.roundWins.p1, this.roundWins.p2],
+      rs: [this.roundScore.p1, this.roundScore.p2],
+      tsc: [this.totalScore.p1, this.totalScore.p2],
     });
   }
 
@@ -3245,6 +3270,11 @@ class MudCatchingGame {
     }
     this.matchTimer = snap.tm ?? this.matchTimer;
     this.grappleMeter = snap.gm ?? this.grappleMeter;
+    // MudSlam 3 BOING round state (Host authoritative)
+    if (typeof snap.br === 'number') this.boutRound = snap.br;
+    if (Array.isArray(snap.rw)) this.roundWins = { p1: snap.rw[0] || 0, p2: snap.rw[1] || 0 };
+    if (Array.isArray(snap.rs)) this.roundScore = { p1: snap.rs[0] || 0, p2: snap.rs[1] || 0 };
+    if (Array.isArray(snap.tsc)) this.totalScore = { p1: snap.tsc[0] || 0, p2: snap.tsc[1] || 0 };
 
     // Sync finish_her / fatality camera helper states
     if (snap.fhWin) {
@@ -4967,7 +4997,12 @@ class MudCatchingGame {
     }
   }
 
-  _triggerBoingGong(bannerWord = '🔔 BOING!! 🔔', isEnd = false) {
+  _triggerBoingGong(bannerWord = '🔔 BOING!! 🔔', isEnd = false, fromNet = false) {
+    // Online: the Host is authoritative for BOING gongs; the Guest only plays the ones the Host sends.
+    if (this.net?.isGuest() && !fromNet) return;
+    if (this.net?.isHost()) {
+      this.net.send({ t: 'boing', word: bannerWord, isEnd, br: this.boutRound });
+    }
     sfx.playBoingGong();
     commentary.say(
       isEnd ? 'round_boing_end' : 'round_boing_start',
@@ -5027,6 +5062,9 @@ class MudCatchingGame {
     );
 
     this.mode = 'playing';
+    this._guestTargetP1 = null;
+    this._guestTargetP2 = null;
+    if (this.net?.isHost()) this.net.send({ t: 'round_start', br: this.boutRound });
     this._triggerBoingGong(`🔔 BOING!! ROUND ${this.boutRound} 🔔`, false);
     this._updateHud();
   }
@@ -5079,6 +5117,23 @@ class MudCatchingGame {
     winner.setState('victory', 3.2);
     if (!wasKO) loser.setState('knockdown', 3.2);
 
+    if (this.net?.isHost()) {
+      this.net.send({
+        t: 'round_over',
+        br: this.boutRound,
+        winnerIsP1: winner === this.player,
+        reason,
+        wasKO,
+        rw: [this.roundWins.p1, this.roundWins.p2],
+        rs: [this.roundScore.p1, this.roundScore.p2],
+        tsc: [this.totalScore.p1, this.totalScore.p2],
+      });
+    }
+    this._showRoundIntermission(winner, reason, wasKO);
+    this._updateHud();
+  }
+
+  _showRoundIntermission(winner, reason, wasKO) {
     if (this.elRoundIntermission) {
       this.elRoundIntermission.classList.remove('hidden');
       if (this.elRiKicker) this.elRiKicker.textContent = `ROUND ${this.boutRound} OF 3 COMPLETE`;
@@ -5092,6 +5147,35 @@ class MudCatchingGame {
       if (this.elRiP2Wins) this.elRiP2Wins.textContent = `ROUNDS WON: ${this.roundWins.p2} / 2`;
       if (this.elRiNext) this.elRiNext.textContent = `GET READY FOR ROUND ${this.boutRound + 1} / 3...`;
     }
+  }
+
+  // Guest mirror of the Host's _endBoutRound (visuals + intermission only; Host stays authoritative).
+  _applyGuestRoundOver(msg) {
+    if (!this.player || !this.rival) return;
+    const winner = msg.winnerIsP1 ? this.player : this.rival;
+    const loser = msg.winnerIsP1 ? this.rival : this.player;
+    this.boutRound = msg.br || this.boutRound;
+    if (Array.isArray(msg.rw)) this.roundWins = { p1: msg.rw[0] || 0, p2: msg.rw[1] || 0 };
+    if (Array.isArray(msg.rs)) this.roundScore = { p1: msg.rs[0] || 0, p2: msg.rs[1] || 0 };
+    if (Array.isArray(msg.tsc)) this.totalScore = { p1: msg.tsc[0] || 0, p2: msg.tsc[1] || 0 };
+    this.pinState = null;
+    this.finishHerState = null;
+    this.elMashPrompt.classList.add('hidden');
+    this.elCatchAlert.classList.add('hidden');
+    if (msg.wasKO) {
+      loser.setLegoScattered(true);
+      sfx.playBrickBurst();
+      this.effects.spawnLegoBrickBurst(loser.pos, loser.currentPalette);
+      this.effects.spawnMudSplash(loser.pos, 32, 1.5);
+      this.effects.addShake(0.48, 0.42);
+    }
+    this.mode = 'round_over';
+    this.roundOverTimer = 3.0;
+    winner.vel.set(0, 0, 0);
+    loser.vel.set(0, 0, 0);
+    winner.setState('victory', 3.2);
+    if (!msg.wasKO) loser.setState('knockdown', 3.2);
+    this._showRoundIntermission(winner, msg.reason || '', Boolean(msg.wasKO));
     this._updateHud();
   }
 
@@ -8166,7 +8250,10 @@ class MudCatchingGame {
     }
     const hitStopped = inCombat && this.effects.consumeHitStop(dt);
 
-    if (this.net && this.net.isGuest() && inCombat) {
+    if (this.net && this.net.isGuest() && this.mode === 'round_over') {
+      // Guest waits for the Host's 'round_start' instead of advancing rounds locally
+      this._interpolateGuest(dt);
+    } else if (this.net && this.net.isGuest() && inCombat) {
       // Guest streams local WASD/Block inputs to Host and smoothly interpolates authoritative state!
       this._sendGuestLiveInput(dt);
       this._interpolateGuest(dt);

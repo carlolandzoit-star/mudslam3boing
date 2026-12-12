@@ -1,15 +1,63 @@
 import { Peer } from 'peerjs';
 
-const ROOM_PREFIX = 'gmsc-v2-room-';
+// MudSlam 3 uses its own room namespace so MudSlam 2 (gmsc-v2-room-) players can never join a BOING room.
+const ROOM_PREFIX = 'mudslam3-boing-v1-room-';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const ICE_CONFIG = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' },
-  ],
-};
+const STUN_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+];
+
+// Optional TURN relay (needed behind CGNAT / mobile data / strict NAT). Configured at build time via .env.local:
+//   VITE_TURN_CREDENTIALS_URL=https://<app>.metered.live/api/v1/turn/credentials?apiKey=<key>   (returns an iceServers array)
+// or static credentials:
+//   VITE_TURN_URLS=turn:host:3478,turns:host:5349   VITE_TURN_USERNAME=...   VITE_TURN_CREDENTIAL=...
+const ENV = import.meta.env || {};
+let _iceConfigPromise = null;
+
+function staticTurnServers() {
+  const urls = String(ENV.VITE_TURN_URLS || '')
+    .split(',')
+    .map((u) => u.trim())
+    .filter(Boolean);
+  if (!urls.length) return [];
+  return [{ urls, username: ENV.VITE_TURN_USERNAME || '', credential: ENV.VITE_TURN_CREDENTIAL || '' }];
+}
+
+export function getIceConfig() {
+  if (_iceConfigPromise) return _iceConfigPromise;
+  _iceConfigPromise = (async () => {
+    let turn = staticTurnServers();
+    const url = ENV.VITE_TURN_CREDENTIALS_URL;
+    if (url) {
+      try {
+        const ctrl = new AbortController();
+        const to = setTimeout(() => ctrl.abort(), 4000);
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(to);
+        if (res.ok) {
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : data?.iceServers;
+          if (Array.isArray(list) && list.length) turn = list;
+        }
+      } catch {
+        // fall back to STUN-only / static TURN
+      }
+    }
+    return { iceServers: [...STUN_SERVERS, ...turn] };
+  })();
+  // Allow a retry later if the fetch produced no TURN servers
+  _iceConfigPromise.then((cfg) => {
+    if (cfg.iceServers.length === STUN_SERVERS.length && ENV.VITE_TURN_CREDENTIALS_URL) _iceConfigPromise = null;
+  });
+  return _iceConfigPromise;
+}
+
+export function hasTurnConfigured() {
+  return Boolean(ENV.VITE_TURN_CREDENTIALS_URL || ENV.VITE_TURN_URLS);
+}
 
 export function generateRoomCode(len = 5) {
   let out = '';
@@ -97,11 +145,19 @@ export class OnlineMultiplayer {
     this.role = 'host';
     this.roomCode = code;
     this._emit('onStatus', 'connecting', `Creating online room ${code}...`);
+    const session = (this._session = (this._session || 0) + 1);
+    getIceConfig().then((config) => {
+      if (this._session !== session || this.role !== 'host') return;
+      this._createHostPeer(code, config);
+    });
+    return code;
+  }
 
+  _createHostPeer(code, config) {
     const peerId = `${ROOM_PREFIX}${code}`;
     const peer = new Peer(peerId, {
       debug: 0,
-      config: ICE_CONFIG,
+      config,
     });
     this.peer = peer;
 
@@ -146,8 +202,6 @@ export class OnlineMultiplayer {
         // ignore
       }
     });
-
-    return code;
   }
 
   joinRoom(rawCode) {
@@ -160,19 +214,32 @@ export class OnlineMultiplayer {
     this.role = 'guest';
     this.roomCode = code;
     this._emit('onStatus', 'connecting', `Connecting to room ${code}...`);
+    const session = (this._session = (this._session || 0) + 1);
+    getIceConfig().then((config) => {
+      if (this._session !== session || this.role !== 'guest') return;
+      this._createGuestPeer(code, config);
+    });
+  }
 
+  _createGuestPeer(code, config) {
     const peer = new Peer({
       debug: 0,
-      config: ICE_CONFIG,
+      config,
     });
     this.peer = peer;
 
+    // Internet connections (ICE gathering + TURN relay negotiation) can take longer than LAN ones
     const connectTimeout = setTimeout(() => {
       if (!this.connected && this.peer === peer) {
         this.disconnect(true);
-        this._emit('onError', `Could not find Room ${code}. Check the code and make sure the Host has it open!`);
+        this._emit(
+          'onError',
+          hasTurnConfigured()
+            ? `Could not reach Room ${code}. Check the code and make sure the Host has it open!`
+            : `Could not reach Room ${code}. Check the code — if it is correct, a strict firewall/mobile network may be blocking the direct connection.`
+        );
       }
-    }, 12000);
+    }, 20000);
 
     peer.on('open', () => {
       if (this.peer !== peer) return;
